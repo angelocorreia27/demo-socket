@@ -595,3 +595,73 @@ pre tt:after {
     font-size: 100%;
   }
 }
+
+.status-indicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.status-indicator.live {
+  background-color: green;
+  box-shadow: 0 0 0 0 rgba(0, 128, 0, 1);
+  animation: pulse-green 2s infinite;
+}
+
+.status-indicator.connecting,
+.status-indicator.reconnecting {
+  background-color: orange;
+  box-shadow: 0 0 0 0 rgba(255, 165, 0, 1);
+  animation: pulse-orange 2s infinite;
+}
+
+.status-indicator.disconnected {
+  background-color: red;
+}
+
+.status-indicator.error {
+  background-color: darkred;
+  animation: blink-red 1s infinite;
+}
+
+@keyframes pulse-green {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(0, 128, 0, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(0, 128, 0, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(0, 128, 0, 0);
+  }
+}
+
+@keyframes pulse-orange {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(255, 165, 0, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(255, 165, 0, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(255, 165, 0, 0);
+  }
+}
+
+@keyframes blink-red {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
