@@ -1,0 +1,88 @@
+/* src/components/websocket-status.css */
+.websocket-status-container {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1.45rem;
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.status-indicator {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  margin-right: 10px;
+  background-color: #ccc; /* Default grey */
+  animation: none;
+}
+
+.status-connected {
+  background-color: #28a745; /* Green */
+  box-shadow: 0 0 0 0 rgba(40, 167, 69, 1);
+  animation: pulse-green 2s infinite;
+}
+
+.status-connecting {
+  background-color: #007bff; /* Blue */
+  box-shadow: 0 0 0 0 rgba(0, 123, 255, 1);
+  animation: pulse-blue 2s infinite;
+}
+
+.status-reconnecting {
+  background-color: #ffc107; /* Yellow/Orange */
+  box-shadow: 0 0 0 0 rgba(255, 193, 7, 1);
+  animation: pulse-yellow 2s infinite;
+}
+
+.status-disconnected {
+  background-color: #6c757d; /* Grey */
+}
+
+.status-error {
+  background-color: #dc3545; /* Red */
+}
+
+@keyframes pulse-green {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
+  }
+}
+
+@keyframes pulse-blue {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(0, 123, 255, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(0, 123, 255, 0);
+  }
+}
+
+@keyframes pulse-yellow {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(255, 193, 7, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(255, 193, 7, 0);
+  }
+}
