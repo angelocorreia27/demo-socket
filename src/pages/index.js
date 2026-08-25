@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { Link } from "gatsby";
 import Layout from "../components/layout";
-
+import Image from "../components/image";
+import SEO from "../components/seo";
+import { Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,12 +13,9 @@ import {
   Title,
   Tooltip,
   Legend,
-} from 'chart.js';
-import { Line } from 'react-chartjs-2';
-import faker from 'faker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-var W3CWebSocket = require('websocket').w3cwebsocket;
+} from "chart.js";
+import { useState, useEffect } from "react";
+import useWebSocket from "../hooks/useWebSocket"; // Import the new hook
 
 ChartJS.register(
   CategoryScale,
@@ -27,126 +27,126 @@ ChartJS.register(
   Legend
 );
 
-var dataset1 = [];
-var dataset2 = [];
-var timestamp_val = [];
-
-export const options = {
-  responsive: true,
-  plugins: {
-    legend: {
-      position: 'top',
-    },
-    title: {
-      display: true,
-      text: 'Wiliot Test',
-    },
-  },
-};
-
-
-const IndexPage = ({ data, location }) => {
-
-  var json1 = {};
-  var json2 = {};
-  var auxData =[{}];
-
-  const [status, setStatus] = useState('');
-  const [labels, setLabels] = useState([]);
-
-  var data = {
-    labels,
+const IndexPage = () => {
+  const { status, lastMessage, sendMessage } = useWebSocket();
+  const [chartData, setChartData] = useState({
+    labels: [],
     datasets: [
       {
-        label: 'ID 1',
-        data: labels.map(() => faker.datatype.number({ min: -1000, max: 1000 })),
-        borderColor: 'rgb(255, 99, 132)',
-        backgroundColor: 'rgba(255, 99, 132, 0.5)',
-      },
-      {
-        label: 'ID 2',
-        data: labels.map(() => faker.datatype.number({ min: -1000, max: 1000 })),
-        borderColor: 'rgb(53, 162, 235)',
-        backgroundColor: 'rgba(53, 162, 235, 0.5)',
+        label: "Real-time Data",
+        data: [],
+        borderColor: "rgb(75, 192, 192)",
+        tension: 0.1,
+        fill: false,
       },
     ],
+  });
+
+  useEffect(() => {
+    if (lastMessage) {
+      try {
+        const data = JSON.parse(lastMessage);
+        if (data && typeof data.value === "number") {
+          setChartData((prevChartData) => {
+            const newLabels = [...prevChartData.labels, new Date().toLocaleTimeString()];
+            const newData = [...prevChartData.datasets[0].data, data.value];
+
+            // Keep only the last 20 data points for better visualization
+            if (newLabels.length > 20) {
+              newLabels.shift();
+              newData.shift();
+            }
+
+            return {
+              labels: newLabels,
+              datasets: [
+                {
+                  ...prevChartData.datasets[0],
+                  data: newData,
+                },
+              ],
+            };
+          });
+        }
+      } catch (error) {
+        console.error("Failed to parse WebSocket message:", error);
+      }
+    }
+  }, [lastMessage]);
+
+  const options = {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: "top",
+      },
+      title: {
+        display: true,
+        text: "Real-time WebSocket Data",
+      },
+    },
+    scales: {
+      x: {
+        title: {
+          display: true,
+          text: "Time",
+        },
+      },
+      y: {
+        title: {
+          display: true,
+          text: "Value",
+        },
+      },
+    },
+    animation: false, // Disable animation for real-time updates
   };
 
-  const handleSaveData = () => {
-
-    setInterval(function () {
-
-      var date = new Date();
-      var seconds = date.getMinutes() * 60 + date.getSeconds(); 
-      
-      var fiveMin = 60 * 5;
-      var timeleft = fiveMin - seconds % fiveMin; 
-      var result = parseInt(timeleft / 60) + ':' + timeleft % 60; 
-      document.getElementById('timeleft').innerHTML = result;
-
-      if (result === '0:1') 
-          AsyncStorage.setItem('tempdata', JSON.stringify(auxData));
-
-    }, 500) 
-
-  }
-  useEffect(() => {
-
-    // Connect to websocket
-    const client = new W3CWebSocket('ws://localhost:8999');
-
-    client.onerror = function () {
-      console.log('Connection Error');
-      setStatus('Not connected');
-    };
-
-    client.onopen = () => {
-      console.log('WebSocket Client Connected');
-    };
-
-    client.onmessage = (message) => {
-      setStatus('Connected');
-      
-      json1 = JSON.parse(message.data)[0];
-      json2 = JSON.parse(message.data)[1];
-
-      auxData.push(json1);
-      auxData.push(json2);
-
-      dataset1.push(json1.temperature);
-      dataset2.push(json2.temperature);
-      timestamp_val.push(json2.data);
-
-      data.datasets[0].data = dataset1;
-      data.datasets[1].data = dataset2;
-
-      // setState
-      // dont show data if value bigger than 100
-      if (json2.data <= 100)
-        setLabels(actualData => [...actualData, timestamp_val]);
-
-    };
-    
-    // Save data in localstorage
-    handleSaveData();
-
-  }, [])
+  const getStatusColor = (currentStatus) => {
+    switch (currentStatus) {
+      case "Connected":
+        return "green";
+      case "Connecting":
+      case "Reconnecting":
+        return "orange";
+      case "Disconnected":
+      case "Error":
+        return "red";
+      default:
+        return "gray";
+    }
+  };
 
   return (
     <Layout>
+      <SEO title="Home" />
       <h1>Hi Wiliot</h1>
       <p>Welcome to your new Gatsby site.</p>
-      <p>Socket Status: {status}</p>
+      <p>Now go build something great.</p>
       <div style={{ maxWidth: `300px`, marginBottom: `1.45rem` }}>
-        Time left to save data:
-        <div id="timeleft"></div>
-
+        <Image />
       </div>
+      <Link to="/404/">Go to 404 page</Link>
+      <br />
+      <Link to="/page-2/">Go to page 2</Link>
 
-      <Line options={options} data={data} />
-
+      <div style={{ marginTop: "2rem" }}>
+        <h2>WebSocket Connection Status:
+          <span style={{ color: getStatusColor(status), marginLeft: "10px" }}>
+            {status}
+            {status === "Connected" && <span className="status-indicator live" />}
+            {status === "Connecting" && <span className="status-indicator connecting" />}
+            {status === "Reconnecting" && <span className="status-indicator reconnecting" />}
+            {status === "Disconnected" && <span className="status-indicator disconnected" />}
+            {status === "Error" && <span className="status-indicator error" />}
+          </span>
+        </h2>
+        <div style={{ width: "100%", height: "400px" }}>
+          <Line data={chartData} options={options} />
+        </div>
+      </div>
     </Layout>
-  )
-}
+  );
+};
 
-export default IndexPage
+export default IndexPage;
