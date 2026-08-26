@@ -1,150 +1,76 @@
-import React, { useEffect, useState } from "react";
-import Layout from "../components/layout";
+import React, { useState, useEffect } from "react"
+import { Link } from "gatsby"
 
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-} from 'chart.js';
-import { Line } from 'react-chartjs-2';
-import faker from 'faker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import Layout from "../components/layout"
+import Image from "../components/image"
+import SEO from "../components/seo"
 
-var W3CWebSocket = require('websocket').w3cwebsocket;
+const IndexPage = () => {
+  const [wsStatus, setWsStatus] = useState("Disconnected");
+  const [wsMessages, setWsMessages] = useState([]);
+  const WS_URL = "ws://localhost:8080"; // Assuming the websocket server runs on this address
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend
-);
-
-var dataset1 = [];
-var dataset2 = [];
-var timestamp_val = [];
-
-export const options = {
-  responsive: true,
-  plugins: {
-    legend: {
-      position: 'top',
-    },
-    title: {
-      display: true,
-      text: 'Wiliot Test',
-    },
-  },
-};
-
-
-const IndexPage = ({ data, location }) => {
-
-  var json1 = {};
-  var json2 = {};
-  var auxData =[{}];
-
-  const [status, setStatus] = useState('');
-  const [labels, setLabels] = useState([]);
-
-  var data = {
-    labels,
-    datasets: [
-      {
-        label: 'ID 1',
-        data: labels.map(() => faker.datatype.number({ min: -1000, max: 1000 })),
-        borderColor: 'rgb(255, 99, 132)',
-        backgroundColor: 'rgba(255, 99, 132, 0.5)',
-      },
-      {
-        label: 'ID 2',
-        data: labels.map(() => faker.datatype.number({ min: -1000, max: 1000 })),
-        borderColor: 'rgb(53, 162, 235)',
-        backgroundColor: 'rgba(53, 162, 235, 0.5)',
-      },
-    ],
-  };
-
-  const handleSaveData = () => {
-
-    setInterval(function () {
-
-      var date = new Date();
-      var seconds = date.getMinutes() * 60 + date.getSeconds(); 
-      
-      var fiveMin = 60 * 5;
-      var timeleft = fiveMin - seconds % fiveMin; 
-      var result = parseInt(timeleft / 60) + ':' + timeleft % 60; 
-      document.getElementById('timeleft').innerHTML = result;
-
-      if (result === '0:1') 
-          AsyncStorage.setItem('tempdata', JSON.stringify(auxData));
-
-    }, 500) 
-
-  }
   useEffect(() => {
+    let ws;
+    const connectWebSocket = () => {
+      setWsStatus("Connecting...");
+      ws = new WebSocket(WS_URL);
 
-    // Connect to websocket
-    const client = new W3CWebSocket('ws://localhost:8999');
+      ws.onopen = () => {
+        setWsStatus("Connected");
+        console.log("WebSocket Connected to", WS_URL);
+      };
 
-    client.onerror = function () {
-      console.log('Connection Error');
-      setStatus('Not connected');
+      ws.onmessage = (event) => {
+        console.log("WebSocket Message:", event.data);
+        setWsMessages((prevMessages) => [...prevMessages, event.data]);
+      };
+
+      ws.onclose = (event) => {
+        setWsStatus("Disconnected");
+        console.log("WebSocket Disconnected:", event.code, event.reason);
+        // Attempt to reconnect after a delay
+        setTimeout(connectWebSocket, 3000);
+      };
+
+      ws.onerror = (error) => {
+        setWsStatus("Error");
+        console.error("WebSocket Error:", error);
+        ws.close(); // Close to trigger onclose and reconnection attempt
+      };
     };
 
-    client.onopen = () => {
-      console.log('WebSocket Client Connected');
+    connectWebSocket(); // Initial connection attempt
+
+    return () => {
+      if (ws) {
+        ws.close();
+      }
     };
-
-    client.onmessage = (message) => {
-      setStatus('Connected');
-      
-      json1 = JSON.parse(message.data)[0];
-      json2 = JSON.parse(message.data)[1];
-
-      auxData.push(json1);
-      auxData.push(json2);
-
-      dataset1.push(json1.temperature);
-      dataset2.push(json2.temperature);
-      timestamp_val.push(json2.data);
-
-      data.datasets[0].data = dataset1;
-      data.datasets[1].data = dataset2;
-
-      // setState
-      // dont show data if value bigger than 100
-      if (json2.data <= 100)
-        setLabels(actualData => [...actualData, timestamp_val]);
-
-    };
-    
-    // Save data in localstorage
-    handleSaveData();
-
-  }, [])
+  }, []); // Empty dependency array means this runs once on mount and cleans up on unmount
 
   return (
     <Layout>
+      <SEO title="Home" />
       <h1>Hi Wiliot</h1>
       <p>Welcome to your new Gatsby site.</p>
-      <p>Socket Status: {status}</p>
+      <p>Now go build something great.</p>
       <div style={{ maxWidth: `300px`, marginBottom: `1.45rem` }}>
-        Time left to save data:
-        <div id="timeleft"></div>
-
+        <Image />
       </div>
-
-      <Line options={options} data={data} />
-
+      <p>WebSocket Status: <strong>{wsStatus}</strong></p>
+      {wsMessages.length > 0 && (
+        <div>
+          <h2>Latest WebSocket Messages:</h2>
+          <ul style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid #eee', padding: '10px' }}>
+            {wsMessages.slice(-5).map((msg, index) => (
+              <li key={index} style={{ marginBottom: '5px', wordBreak: 'break-all' }}>{msg}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <Link to="/page-2/">Go to page 2</Link> <br />
+      <Link to="/using-typescript/">Go to "Using TypeScript"</Link>
     </Layout>
   )
 }
